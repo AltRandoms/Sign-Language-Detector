@@ -1,95 +1,119 @@
-# Real-Time ASL Sign Language Detector
+# ASL Sign Language Detector
 
-A real-time American Sign Language (ASL) detection system built with computer vision and deep learning. This project uses MediaPipe for hand tracking and an LSTM neural network to recognize ASL hand gestures through a webcam, displayed through a Flask web interface.
+A web app that reads the American Sign Language alphabet from a webcam. MediaPipe finds the hand, an LSTM reads the letter, and the app helps you spell words, practice signs and train the model on your own hand.
 
-## Acknowledgements
+![Spelling A, S, L](docs/media/spelling.gif)
 
-This project was built following the tutorial by **PiAnalytix** — [Real-Time Sign Language Detection Machine Learning Project](https://www.youtube.com/@pianalytixofficial). The original source code and project concept belong to PiAnalytix. This repository is my own implementation and extension of their tutorial, with additional features including:
-- Automated A-Z letter folder management
-- Full alphabet support (A-Z) instead of just A-C
-- Flask web frontend for browser-based detection
-- Improved data collection interface with navigation controls
+## Overview
+- **Detect**: hold a sign to add its letter to a word. The five most likely letters are shown as you sign.
+- **Practice**: copy the sign on screen in rounds of eight letters.
+- **Train**: take photos, remove bad ones and retrain the model from the browser. The app says when the picture is too dark, too bright, blurry or off center.
+- **J and Z**: these two are drawn in the air, so the app follows the whole movement and scores its path.
+- **Accessibility**: word suggestions, spoken letters and words, left-handed mode, larger text, high contrast and reduced motion.
 
-## Project Overview
+![Drawing J and Z](docs/media/j-and-z.gif)
 
-- Collect hand gesture images via webcam for each ASL letter
-- Extract hand keypoints using MediaPipe
-- Train an LSTM neural network on those keypoints
-- Detect ASL signs in real time through a browser interface
+<details>
+<summary>More screenshots</summary>
 
-## Tech Stack
+| | |
+|---|---|
+| ![Train page](docs/media/train.png) | ![Settings](docs/media/settings.png) |
+| ![Light theme](docs/media/light-theme.png) | |
 
-- Python 3.12
-- OpenCV
-- MediaPipe
-- TensorFlow / Keras
-- Flask
-- NumPy
-- scikit-learn
+</details>
 
-## Prerequisites
+The images show recorded hand points instead of a camera picture.
 
-**1. Install dependencies**
+## Built With
+Python · OpenCV · MediaPipe · TensorFlow/Keras · Flask · NumPy · dtaidistance · wordfreq · HTML/CSS/JavaScript
+
+## Installation
+You need Python 3.12 and a webcam. It was built and tested on Windows 11.
+
 ```bash
-py -3.12 -m pip install opencv-python numpy mediapipe tensorflow scikit-learn flask protobuf==4.25.3
+git clone https://github.com/AltRandoms/Sign-Language-Detector.git
+cd Sign-Language-Detector
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-**2. Create the image folder**
+## Usage
 ```bash
-mkdir Image
+python "PY code/App_Flask.py"
 ```
-The collect_data.py script will automatically create subfolders for each letter inside this folder.
+Open `http://127.0.0.1:5000` in your browser.
 
-## How To Run
+### Train your first model
+No photos or trained model are included, so the app has to learn your hand first.
 
-Before anything else, make sure your environment is set up and all dependencies are installed. The steps below follow the exact order the pipeline needs to run.
+1. Open **Train**, pick a letter and turn on the camera.
+2. Click **Take 10 photos** and tilt your hand a little between them. Two or three rounds per letter work best.
+3. Repeat for the other letters. Any letter with fewer than 10 photos is left out.
+4. Click **Retrain model**. With the full alphabet it takes a minute or two.
 
-**Step 1 — Initialize the helper functions**
+J and Z don't need recordings. The app makes examples by moving your I and D hands, and your own recordings make them more accurate.
 
-function.py does not need to be run directly but make sure it is in the same folder as all other files. It powers everything else behind the scenes.
-
-**Step 2 — Collect hand sign images**
+### Without the browser
 ```bash
-py -3.12 collect_data.py
+python "PY code/trainmodel.py"   # train from the terminal
+python "PY code/app.py"          # detect in a desktop window
 ```
-A webcam window will open. Use the controls below to navigate through each letter and capture photos of your hand signs. Capture 25-30 photos per letter for best results.
 
-- Press `D` to go to the next letter
-- Press `A` to go back to the previous letter
-- Press `SPACE` to capture a photo
-- Press `Q` to quit
-
-**Step 3 — Extract keypoints from your images**
-```bash
-py -3.12 data.py
+## How It Works
+```mermaid
+flowchart LR
+    A[Webcam] --> B[MediaPipe<br>21 hand points]
+    B --> C{Is the hand<br>drawing?}
+    C -->|no| D[Last 30 frames]
+    C -->|yes| E[Whole movement,<br>resized to 30 frames]
+    D --> F[LSTM]
+    E --> F
+    F --> G[Letter]
 ```
-This will automatically process every photo you collected and extract the hand keypoints from them. You will see messages in the terminal telling you whether a hand was detected in each image.
 
-**Step 4 — Train the model**
-```bash
-py -3.12 train_model.py
+- Points are measured from the wrist and divided by the hand size, so it doesn't matter where the hand is or how close.
+- A letter only counts after six readings in a row agree with a score above 80%.
+- For J and Z, dynamic time warping compares the drawn path with the real letter.
+- One in five samples is kept out of training to test the model. A new model is only saved if it doesn't score clearly lower than the old one.
+
+## Results
+From a model trained on about 30 photos per letter of one person's hand:
+
+| Test | Correct |
+|---|---|
+| 146 samples kept out of training | 100% |
+| The same signs, 10 frames after switching from another letter | 99.3% |
+| Simulated movements, including J and Z | 96.9% |
+
+The test photos show the same hand as the training photos, so expect lower scores for other people until they add their own.
+
+## Project Structure
 ```
-The longest step. The model will train for 200 epochs which can take anywhere from 10-30 minutes depending on your machine. Once finished it will save model.json and model.h5 to your project folder automatically.
-
-**Step 5 — Run the app**
-
-For the browser based web app:
-```bash
-py -3.12 "PY code/App_Flask.py"
-```
-Then open your browser and go to `http://127.0.0.1:5000`
-
-For the standalone desktop window:
-```bash
-py -3.12 app.py
+PY code/
+  App_Flask.py    Web app
+  app.py          Desktop window
+  function.py     Hand tracking and model loading
+  reader.py       Turns hand points into letters
+  motion.py       J and Z
+  samples.py      Training photos and recordings
+  trainmodel.py   Model and training
+  words.py        Word suggestions
+  static/         Styles, scripts and hand drawings
+  templates/      The page
+docs/media/       Images for this README
 ```
 
 ## Notes
+- The camera picture is processed on your computer and never uploaded. Photos, recordings and models are listed in `.gitignore`, so they stay out of commits.
+- The page loads its font from Google Fonts. Without internet it uses a system font.
+- Only one app can use the webcam at a time.
 
-- `model.h5` is excluded from this repository due to file size. however, using trainmodel.py will generate it. 
-- `MP_Data/` and `Image/` are also excluded for the same reason.
-- This project was developed and tested on Python 3.12 and Windows 11.
+## Acknowledgements
+Based on the [Real-Time Sign Language Detection](https://www.youtube.com/@pianalytixofficial) tutorial by **PiAnalytix**, who made the original concept and code. This version adds the full alphabet, the web app, training in the browser, J and Z, and the accessibility settings.
+
+Icons from [Lucide](https://lucide.dev) (ISC License).
 
 ## License
-
-This project is for personal education. Original tutorial and concept by PiAnalytix.
+For personal education. The original tutorial and concept belong to PiAnalytix.

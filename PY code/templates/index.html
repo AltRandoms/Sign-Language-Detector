@@ -1,80 +1,173 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Sign Language Detector</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    body {
-      background: #0f0f0f;
-      color: #ffffff;
-      font-family: 'Segoe UI', sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-    }
-
-    h1 {
-      font-size: 1.8rem;
-      margin-bottom: 6px;
-      letter-spacing: 1px;
-      color: #f57520;
-    }
-
-    p.subtitle {
-      font-size: 0.85rem;
-      color: #888;
-      margin-bottom: 24px;
-    }
-
-    .video-wrapper {
-      border: 3px solid #f57520;
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 0 30px rgba(245, 117, 32, 0.3);
-    }
-
-    .video-wrapper img {
-      display: block;
-      width: 640px;
-      height: auto;
-    }
-
-    .legend {
-      margin-top: 18px;
-      background: #1a1a1a;
-      border-radius: 8px;
-      padding: 12px 24px;
-      font-size: 0.8rem;
-      color: #aaa;
-      text-align: center;
-      border: 1px solid #2a2a2a;
-    }
-
-    .legend span {
-      color: #f57520;
-      font-weight: bold;
-    }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ASL Sign Language Detector</title>
+  <script src="{{ url_for('static', filename='settings.js') }}"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body data-view="detect">
+  <!-- Icons from Lucide, lucide.dev (ISC License) -->
+  <svg hidden>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10.5 22 7v10l-6-3.5"/></symbol>
+    <symbol id="i-type" viewBox="0 0 24 24"><path d="M4 7V4h16v3M12 4v16M9 20h6"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/></symbol>
+  </svg>
+  <header>
+    <h1>ASL Sign Language Detector</h1>
+    <nav aria-label="Sections">
+      <a href="#detect">Detect</a>
+      <a href="#practice">Practice</a>
+      <a href="#train">Train</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <button id="theme" class="toggle" role="switch" aria-label="Dark theme" title="Light or dark"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+    <button id="openSettings" class="plain" aria-label="Settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></button>
+  </header>
 
-  <h1>ASL Sign Language Detector</h1>
-  <p class="subtitle">Place your hand in the white box to detect a sign</p>
+  <main class="live">
+    <section class="camera" data-camera="off" aria-label="Camera">
+      <div class="off">
+        <div id="offHand"></div>
+        <p id="cameraNote" role="status">The camera is off.</p>
+        <button class="solid" id="cameraOn">Turn on camera</button>
+      </div>
+      <img id="feed" alt="Live camera view of your hand">
+      <button id="cameraOff" aria-label="Turn off camera"><svg class="icon" aria-hidden="true"><use href="#i-power"/></svg><span>Turn off</span></button>
+    </section>
 
-  <div class="video-wrapper">
-    <img src="/video_feed" alt="Live Feed" />
-  </div>
+    <section class="panel detect" aria-label="Detect">
+      <div class="result">
+        <p class="message" id="message"></p>
+        <p class="glyph" id="letter" aria-live="polite"></p>
+        <div class="hold" id="hold" hidden><i></i><span>Hold still to add this letter</span></div>
+      </div>
+      <div class="top" id="topBox" hidden>
+        <h2>Top predictions</h2>
+        <ol id="top"></ol>
+      </div>
+      <div class="word">
+        <h2>Your word</h2>
+        <p id="word"></p>
+        <div>
+          <button id="speak" hidden>Read aloud</button>
+          <button id="space">Add space</button>
+          <button id="erase">Delete letter</button>
+          <button id="clear">Clear word</button>
+        </div>
+        <div class="suggestions" id="suggestions" aria-label="Suggested words"></div>
+      </div>
+    </section>
 
-  <div class="legend">
-    <span>Orange bar</span> = detected letter &nbsp;|&nbsp;
-    Place hand in <span>white box</span> &nbsp;|&nbsp;
-    Press <span>Ctrl+C</span> in terminal to stop
-  </div>
+    <section class="panel practice" aria-label="Practice">
+      <div class="target">
+        <p class="glyph" id="target"></p>
+        <div id="targetHand"></div>
+      </div>
+      <p class="message" id="practiceMessage" aria-live="polite"></p>
+      <div class="round">
+        <h2>This round</h2>
+        <ol id="round"></ol>
+        <div>
+          <button id="skip">Skip letter</button>
+          <button id="restart">Start a new round</button>
+        </div>
+      </div>
+    </section>
 
+    <section class="panel train" aria-label="Train">
+      <div class="aim">
+        <p class="glyph" id="trainLetter"></p>
+        <div id="trainHand"></div>
+        <div>
+          <p class="message" id="trainMessage" aria-live="polite"></p>
+          <div class="ready" id="ready" hidden><i></i><span></span></div>
+          <div class="buttons">
+            <button class="solid" id="capture">Turn on camera</button>
+            <button id="addPhotos">Add from computer</button>
+            <input type="file" id="files" accept="image/*" multiple hidden>
+          </div>
+        </div>
+      </div>
+      <div class="samples">
+        <h2 id="photoTitle"></h2>
+        <p><span id="photoNote" role="status"></span> <button id="undo" hidden>Undo</button></p>
+        <ul id="photos"></ul>
+      </div>
+      <div class="model">
+        <h2>Model</h2>
+        <p id="trainingNote" role="status"></p>
+        <button id="retrain">Retrain model</button>
+        <button id="stopTraining" hidden>Stop training</button>
+        <div class="ready" id="progress" hidden><i></i></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="alphabet" id="alphabet" aria-label="Letters"></nav>
+
+  <main class="how">
+    <ol>
+      <li><div id="step1"></div><h2>The camera sees a hand</h2><p>Only the picture inside the frame is read.</p></li>
+      <li><div id="step2"></div><h2>The hand becomes 21 points</h2><p>MediaPipe finds the wrist, knuckles and fingertips. Each point has three values, so one frame is 63 numbers.</p></li>
+      <li><div id="step3"></div><h2>30 frames make one sample</h2><p>The newest frame replaces the oldest, so the reading keeps up with your hand.</p></li>
+      <li><div id="step4">W</div><h2>The network picks a letter</h2><p>Three LSTM layers read the frames in order and score all 26 letters. A letter shows once six readings in a row agree and the score is above 80%.</p></li>
+    </ol>
+    <p class="limits">J and Z are signed with movement. The app follows the hand until it stops, turns the whole movement into 30 frames, and the same network reads it. Practice also scores how close the drawn path was.</p>
+  </main>
+
+  <dialog id="settings" aria-labelledby="settingsTitle">
+    <div class="settingsHead"><h2 id="settingsTitle">Settings</h2><button id="closeSettings" class="plain" aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="tabs" role="tablist" aria-label="Settings">
+      <button role="tab" id="tab-camera" aria-controls="pane-camera" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-video"/></svg>Camera</button>
+      <button role="tab" id="tab-spelling" aria-controls="pane-spelling" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-type"/></svg>Spelling</button>
+      <button role="tab" id="tab-speech" aria-controls="pane-speech" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Speech</button>
+      <button role="tab" id="tab-display" aria-controls="pane-display" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-screen"/></svg>Display</button>
+    </div>
+    <div class="panes">
+      <section role="tabpanel" id="pane-camera" aria-labelledby="tab-camera">
+        <label><span>Hand points</span><input type="checkbox" role="switch" class="toggle" name="points"></label>
+        <label><span>J and Z line</span><input type="checkbox" role="switch" class="toggle" name="trail"></label>
+        <label><span>Mirror view</span><input type="checkbox" role="switch" class="toggle" name="mirror"></label>
+        <label><span>Left-handed</span><input type="checkbox" role="switch" class="toggle" name="left"></label>
+      </section>
+      <section role="tabpanel" id="pane-spelling" aria-labelledby="tab-spelling" hidden>
+        <label><span>Read J and Z</span><input type="checkbox" role="switch" class="toggle" name="moves"></label>
+        <label><span>Suggest words</span><input type="checkbox" role="switch" class="toggle" name="suggest"></label>
+        <label class="slide"><span>Hold time</span><output id="holdValue"></output><input type="range" name="hold" min="0.6" max="3" step="0.1"></label>
+      </section>
+      <section role="tabpanel" id="pane-speech" aria-labelledby="tab-speech" hidden>
+        <label><span>Speak letters</span><input type="checkbox" role="switch" class="toggle" name="speakLetters"></label>
+        <label><span>Speak words</span><input type="checkbox" role="switch" class="toggle" name="speakWords"></label>
+        <label class="slide"><span>Speed</span><output id="rateValue"></output><input type="range" name="rate" min="0.5" max="1.5" step="0.1"></label>
+        <label class="slide"><span>Voice</span><select name="voice"></select></label>
+        <button type="button" id="hearVoice"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Try it</button>
+        <p id="noVoice">No voice installed.</p>
+      </section>
+      <section role="tabpanel" id="pane-display" aria-labelledby="tab-display" hidden>
+        <label><span>Dark theme</span><input type="checkbox" role="switch" class="toggle" name="dark"></label>
+        <label><span>Larger text</span><input type="checkbox" role="switch" class="toggle" name="large"></label>
+        <label><span>High contrast</span><input type="checkbox" role="switch" class="toggle" name="contrast"></label>
+        <label><span>Reduce motion</span><input type="checkbox" role="switch" class="toggle" name="still"></label>
+      </section>
+    </div>
+    <button id="resetSettings" class="plain"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Reset</button>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='hands.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='train.js') }}"></script>
+  <script>startSettings(); newRound(); showView();</script>
 </body>
 </html>
