@@ -87,8 +87,6 @@ From a model trained on about 30 photos per letter of one person's hand:
 | The same signs, 10 frames after switching from another letter | 99.3% |
 | Simulated movements, including J and Z | 96.9% |
 
-The test photos show the same hand as the training photos, so expect lower scores for other people until they add their own.
-
 ## Project Structure
 ```
 PY code/
@@ -105,10 +103,6 @@ PY code/
 docs/media/       Images for this README
 ```
 
-## Notes
-- The camera picture is processed on your computer and never uploaded. Photos, recordings and models are listed in `.gitignore`, so they stay out of commits.
-- The page loads its font from Google Fonts. Without internet it uses a system font.
-- Only one app can use the webcam at a time.
 
 ## Acknowledgements
 Based on the [Real-Time Sign Language Detection](https://www.youtube.com/@pianalytixofficial) tutorial by **PiAnalytix**, who made the original concept and code. This version adds the full alphabet, the web app, training in the browser, J and Z, and the accessibility settings.
